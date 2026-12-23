@@ -179,11 +179,15 @@
       appearance: none;
     }
     input[type="date"] {
+      display: flex;
+      align-items: center;
       text-align: left;
+      padding: 0 10px;
     }
     input[type="date"]::-webkit-date-and-time-value {
       text-align: left;
-      min-height: 1.2em;
+      margin: 0;
+      line-height: 44px;
     }
     .preview {
       font-size: 13px;
