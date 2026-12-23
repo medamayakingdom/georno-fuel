@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2c2a26" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ジョルノ燃費" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>ジョルノ燃費管理 (AF77)</title>
+  <style>
+    :root {
+      --bg: #f6f3ed;
+      --card: #ffffff;
+      --ink: #2c2a26;
+      --muted: #6e685f;
+      --accent: #b45309;
+      --accent-soft: #fef3c7;
+      --border: #e5dfd3;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 40px;
+    }
+    header {
+      background: var(--ink);
+      color: #f6f3ed;
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    header .sub {
+      font-size: 12px;
+      color: #d4c5a9;
+      margin-top: 2px;
+    }
+    .btn-csv {
+      background: #d4c5a9;
+      color: var(--ink);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat .label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .oil-box {
+      margin-top: 10px;
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .oil-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .progress-bg {
+      height: 8px;
+      background: rgba(180,83,9,0.2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input[type="number"], input[type="date"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .preview {
+      font-size: 13px;
+      color: var(--ok);
+      background: var(--ok-soft);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: none;
+      font-weight: 600;
+    }
+    .btn-submit {
+      width: 100%;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .btn-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+    .oil-settings {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .btn-oil-reset {
+      background: #fff;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ジョルノ燃費管理</h1>
+      <div class="sub">AF77 / オイル1,500kmサイクル</div>
+    </div>
+    <button class="btn-csv" id="exportCsvBtn">CSV出力</button>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="label">オドメーター</div>
+          <div class="val" id="statOdo">-</div>
+        </div>
+        <div class="stat">
+          <div class="label">平均燃費</div>
+          <div class="val" id="statAvg">-</div>
+        </div>
+        <div class="stat">
+          <div class="label">直近燃費</div>
+          <div class="val" id="statLast">-</div>
+        </div>
+      </div>
+
+      <div class="oil-box">
+        <div class="oil-header">
+          <span>次回オイル交換目安</span>
+          <span id="oilRemainText">-</span>
+        </div>
+        <div class="progress-bg">
+          <div class="progress-fill" id="oilProgress" style="width: 0%;"></div>
+        </div>
+        <div class="oil-settings">
+          <span id="oilBaseText">基準: 10,820 km (次回 12,320 km)</span>
+          <button class="btn-oil-reset" id="resetOilBtn">現在距離で交換記録</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab active" data-mode="dist">区間走行距離で入力</button>
+        <button class="tab" data-mode="odo">オドメーターで入力</button>
+      </div>
+      <form id="fuelForm">
+        <div class="form-row">
+          <div>
+            <label id="distLabel">今回の走行距離 (km)</label>
+            <input type="number" step="0.1" id="distInput" inputmode="decimal" placeholder="例: 210" required />
+          </div>
+          <div>
+            <label>給油量 (L)</label>
+            <input type="number" step="0.01" id="fuelInput" inputmode="decimal" placeholder="例: 4.10" required />
+          </div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <label>日付</label>
+          <input type="date" id="dateInput" required />
+        </div>
+        <div class="preview" id="previewBox"></div>
+        <button type="submit" class="btn-submit">記録を追加</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">給油履歴（新しい順）</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th>走行(km)</th>
+              <th>給油(L)</th>
+              <th>燃費(km/L)</th>
+              <th>オドメーター</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'giorno_fuel_records_v1';
+    const OIL_BASE_KEY = 'giorno_oil_base_v1';
+    const OIL_INTERVAL = 1500;
+
+    const INITIAL_DATA = [
+      { date: '2026-05-28', odo: 5521, fuel: 3.82 },
+      { date: '2026-06-05', odo: 5741, fuel: 4.15 },
+      { date: '2026-06-11', odo: 5978, fuel: 3.92 },
+      { date: '2026-06-18', odo: 6215, fuel: 4.08 },
+      { date: '2026-06-25', odo: 6487, fuel: 4.88 },
+      { date: '2026-07-02', odo: 6723, fuel: 3.82 },
+      { date: '2026-07-09', odo: 6990, fuel: 4.31 },
+      { date: '2026-07-16', odo: 7267, fuel: 4.59 },
+      { date: '2026-07-30', odo: 7536, fuel: 4.21 },
+      { date: '2026-08-21', odo: 7762, fuel: 3.81 },
+      { date: '2026-09-03', odo: 7984, fuel: 3.95 },
+      { date: '2026-09-18', odo: 8214, fuel: 4.29 },
+      { date: '2026-09-28', odo: 8460, fuel: 4.43 },
+      { date: '2026-10-04', odo: 8611, fuel: 2.95 },
+      { date: '2026-10-09', odo: 8819, fuel: 3.60 },
+      { date: '2026-10-16', odo: 9039, fuel: 4.14 },
+      { date: '2026-10-21', odo: 9294, fuel: 4.52 },
+      { date: '2026-10-29', odo: 9544, fuel: 4.61 },
+      { date: '2026-11-05', odo: 9746, fuel: 3.66 },
+      { date: '2026-11-15', odo: 9979, fuel: 4.57 },
+      { date: '2026-11-24', odo: 10188, fuel: 4.19 },
+      { date: '2026-11-29', odo: 10377, fuel: 3.65 },
+      { date: '2026-12-07', odo: 10592, fuel: 4.03 },
+      { date: '2026-12-14', odo: 10820, fuel: 4.61 },
+      { date: '2026-12-20', odo: 11012, fuel: 3.84 }
+    ];
+
+    let mode = 'dist';
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (!records || !Array.isArray(records) || records.length === 0) {
+      records = INITIAL_DATA;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+    let oilBase = Number(localStorage.getItem(OIL_BASE_KEY) || 10820);
+
+    const dateInput = document.getElementById('dateInput');
+    const distInput = document.getElementById('distInput');
+    const fuelInput = document.getElementById('fuelInput');
+    const distLabel = document.getElementById('distLabel');
+    const previewBox = document.getElementById('previewBox');
+    dateInput.valueAsDate = new Date();
+
+    function getComputed() {
+      const sorted = [...records].sort((a, b) => a.odo - b.odo);
+      return sorted.map((r, i) => {
+        if (i === 0) return { ...r, dist: null, mpg: null };
+        const dist = +(r.odo - sorted[i - 1].odo).toFixed(1);
+        const mpg = dist > 0 && r.fuel > 0 ? +(dist / r.fuel).toFixed(2) : null;
+        return { ...r, dist, mpg };
+      });
+    }
+
+    function render() {
+      const computed = getComputed();
+      const latest = computed[computed.length - 1];
+      const totalDist = computed.length > 1 ? latest.odo - computed[0].odo : 0;
+      const totalFuel = computed.slice(1).reduce((s, r) => s + r.fuel, 0);
+      const avgMpg = totalFuel > 0 ? (totalDist / totalFuel).toFixed(2) : '-';
+
+      document.getElementById('statOdo').textContent = latest ? `${latest.odo.toLocaleString()} km` : '-';
+      document.getElementById('statAvg').textContent = avgMpg !== '-' ? `${avgMpg} km/L` : '-';
+      document.getElementById('statLast').textContent = latest && latest.mpg ? `${latest.mpg.toFixed(2)} km/L` : '-';
+
+      const currOdo = latest ? latest.odo : oilBase;
+      const nextOil = oilBase + OIL_INTERVAL;
+      const remain = nextOil - currOdo;
+      const pct = Math.min(100, Math.max(0, ((currOdo - oilBase) / OIL_INTERVAL) * 100));
+      document.getElementById('oilRemainText').textContent = remain > 0 ? `あと ${remain.toLocaleString()} km` : `交換時期超過 (${Math.abs(remain)} km)`;
+      document.getElementById('oilProgress').style.width = `${pct}%`;
+      document.getElementById('oilBaseText').textContent = `基準: ${oilBase.toLocaleString()} km (次回 ${nextOil.toLocaleString()} km)`;
+
+      const tbody = document.getElementById('logBody');
+      tbody.innerHTML = '';
+      [...computed].reverse().forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.date.slice(5).replace('-', '/')}</td>
+          <td>${r.dist !== null ? r.dist : '-'}</td>
+          <td>${r.fuel.toFixed(2)}</td>
+          <td><strong>${r.mpg !== null ? r.mpg.toFixed(2) : '-'}</strong></td>
+          <td>${r.odo.toLocaleString()}</td>
+          <td><button class="btn-del" data-odo="${r.odo}">×</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('.btn-del').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetOdo = Number(btn.dataset.odo);
+          if (confirm(`オドメーター ${targetOdo} km の記録を削除しますか？`)) {
+            records = records.filter((r) => r.odo !== targetOdo);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            render();
+          }
+        });
+      });
+    }
+
+    function updatePreview() {
+      const val = parseFloat(distInput.value);
+      const fuel = parseFloat(fuelInput.value);
+      const sorted = [...records].sort((a, b) => a.odo - b.odo);
+      const lastOdo = sorted.length ? sorted[sorted.length - 1].odo : 0;
+      if (isNaN(val) || isNaN(fuel) || fuel <= 0) {
+        previewBox.style.display = 'none';
+        return;
+      }
+      const dist = mode === 'dist' ? val : val - lastOdo;
+      if (dist <= 0) {
+        previewBox.style.display = 'none';
+        return;
+      }
+      const mpg = (dist / fuel).toFixed(2);
+      const nextOdo = mode === 'dist' ? (lastOdo + val) : val;
+      previewBox.textContent = `予測燃費: ${mpg} km/L（オドメーター: ${nextOdo.toLocaleString()} km）`;
+      previewBox.style.display = 'block';
+    }
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        mode = tab.dataset.mode;
+        if (mode === 'dist') {
+          distLabel.textContent = '今回の走行距離 (km)';
+          distInput.placeholder = '例: 210';
+        } else {
+          distLabel.textContent = 'オドメーター (km)';
+          distInput.placeholder = '例: 11220';
+        }
+        updatePreview();
+      });
+    });
+
+    distInput.addEventListener('input', updatePreview);
+    fuelInput.addEventListener('input', updatePreview);
+
+    document.getElementById('fuelForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = parseFloat(distInput.value);
+      const fuel = parseFloat(fuelInput.value);
+      const date = dateInput.value;
+      const sorted = [...records].sort((a, b) => a.odo - b.odo);
+      const lastOdo = sorted.length ? sorted[sorted.length - 1].odo : 0;
+      const newOdo = mode === 'dist' ? Math.round((lastOdo + val) * 10) / 10 : val;
+      if (newOdo <= lastOdo && mode === 'odo') {
+        alert('前回のオドメーターより大きい値を入力してください。');
+        return;
+      }
+      records.push({ date, odo: newOdo, fuel });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      distInput.value = '';
+      fuelInput.value = '';
+      previewBox.style.display = 'none';
+      render();
+    });
+
+    document.getElementById('resetOilBtn').addEventListener('click', () => {
+      const sorted = [...records].sort((a, b) => a.odo - b.odo);
+      const lastOdo = sorted.length ? sorted[sorted.length - 1].odo : oilBase;
+      if (confirm(`オイル交換基準を現在の ${lastOdo.toLocaleString()} km に更新しますか？`)) {
+        oilBase = lastOdo;
+        localStorage.setItem(OIL_BASE_KEY, String(oilBase));
+        render();
+      }
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const computed = getComputed();
+      const header = ['日付', '区間走行距離(km)', '給油量(L)', '燃費(km/L)', 'オドメーター(km)'];
+      const rows = computed.map((r) => [
+        r.date,
+        r.dist !== null ? r.dist : '',
+        r.fuel.toFixed(2),
+        r.mpg !== null ? r.mpg.toFixed(2) : '',
+        r.odo
+      ]);
+      const csv = '\uFEFF' + [header, ...rows].map((r) => r.join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'giorno_fuel_log.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

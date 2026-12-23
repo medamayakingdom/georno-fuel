@@ -1,0 +1,22 @@
+{
+  "name": "ジョルノ燃費管理",
+  "short_name": "ジョルノ燃費",
+  "description": "ホンダ・ジョルノ（AF77）の給油記録・燃費計算・オイル交換目安管理アプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f3ed",
+  "theme_color": "#2c2a26",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
