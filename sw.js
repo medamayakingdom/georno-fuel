@@ -1,4 +1,4 @@
-const CACHE_NAME = 'giorno-fuel-v2';
+const CACHE_NAME = 'giorno-fuel-v3';
 const ASSETS = [
   './',
   './index.html',
