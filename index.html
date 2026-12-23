@@ -163,32 +163,47 @@
       margin-bottom: 4px;
       font-weight: 600;
     }
-    input[type="date"] {
+    input[type="number"] {
       display: block;
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      height: auto;
-      padding: 11px 10px;
-      line-height: 1.25;
+      height: 44px;
+      padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 16px;
       background: #fff;
       color: var(--ink);
-      text-align: left;
       -webkit-appearance: none;
       appearance: none;
     }
-    input[type="date"]::-webkit-date-and-time-value {
-      text-align: left;
+    /* iOS Safariでも確実に上下中央に揃うオーバーレイ方式の日付入力 */
+    .date-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 44px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .date-wrapper input[type="date"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      border: none;
       margin: 0;
       padding: 0;
-    }
-    input[type="date"]::-webkit-date-and-time-value {
-      text-align: left;
-      margin: 0;
-      line-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
     }
     .preview {
       font-size: 13px;
@@ -319,7 +334,10 @@
         </div>
         <div class="field" style="margin-bottom: 10px;">
           <label>日付</label>
-          <input type="date" id="dateInput" required />
+          <div class="date-wrapper">
+            <span id="dateDisplay"></span>
+            <input type="date" id="dateInput" required />
+          </div>
         </div>
         <div class="preview" id="previewBox"></div>
         <button type="submit" class="btn-submit">記録を追加</button>
@@ -389,11 +407,39 @@
     let oilBase = Number(localStorage.getItem(OIL_BASE_KEY) || 10820);
 
     const dateInput = document.getElementById('dateInput');
+    const dateDisplay = document.getElementById('dateDisplay');
     const distInput = document.getElementById('distInput');
     const fuelInput = document.getElementById('fuelInput');
     const distLabel = document.getElementById('distLabel');
     const previewBox = document.getElementById('previewBox');
-    dateInput.valueAsDate = new Date();
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function updateDateDisplay() {
+      if (dateInput.value) {
+        dateDisplay.textContent = dateInput.value.replace(/-/g, '/');
+      }
+    }
+
+    function setTodayDate() {
+      dateInput.value = getTodayISO();
+      updateDateDisplay();
+    }
+
+    setTodayDate();
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !distInput.value && !fuelInput.value) {
+        setTodayDate();
+        updatePreview();
+      }
+    });
 
     function calcDays(prevDateStr, currDateStr) {
       if (!prevDateStr || !currDateStr) return null;
@@ -502,7 +548,10 @@
 
     distInput.addEventListener('input', updatePreview);
     fuelInput.addEventListener('input', updatePreview);
-    dateInput.addEventListener('change', updatePreview);
+    dateInput.addEventListener('change', () => {
+      updateDateDisplay();
+      updatePreview();
+    });
 
     document.getElementById('fuelForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -520,6 +569,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       distInput.value = '';
       fuelInput.value = '';
+      setTodayDate();
       previewBox.style.display = 'none';
       render();
     });
