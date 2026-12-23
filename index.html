@@ -163,26 +163,27 @@
       margin-bottom: 4px;
       font-weight: 600;
     }
-    input[type="number"], input[type="date"] {
+    input[type="date"] {
       display: block;
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      height: 44px;
-      padding: 0 10px;
+      height: auto;
+      padding: 11px 10px;
+      line-height: 1.25;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 16px;
       background: #fff;
       color: var(--ink);
+      text-align: left;
       -webkit-appearance: none;
       appearance: none;
     }
-    input[type="date"] {
-      display: flex;
-      align-items: center;
+    input[type="date"]::-webkit-date-and-time-value {
       text-align: left;
-      padding: 0 10px;
+      margin: 0;
+      padding: 0;
     }
     input[type="date"]::-webkit-date-and-time-value {
       text-align: left;
