@@ -76,6 +76,7 @@
       border-radius: 14px;
       padding: 14px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      overflow: hidden;
     }
     .summary-grid {
       display: grid;
@@ -85,7 +86,7 @@
     .stat {
       background: var(--bg);
       border-radius: 10px;
-      padding: 10px 8px;
+      padding: 10px 6px;
       text-align: center;
     }
     .stat .label {
@@ -93,7 +94,7 @@
       color: var(--muted);
     }
     .stat .val {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
       margin-top: 2px;
     }
@@ -152,6 +153,9 @@
       gap: 10px;
       margin-bottom: 10px;
     }
+    .field {
+      min-width: 0;
+    }
     label {
       display: block;
       font-size: 12px;
@@ -160,13 +164,26 @@
       font-weight: 600;
     }
     input[type="number"], input[type="date"] {
+      display: block;
       width: 100%;
-      padding: 10px;
+      max-width: 100%;
+      min-width: 0;
+      height: 44px;
+      padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 16px;
       background: #fff;
       color: var(--ink);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="date"] {
+      text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+      min-height: 1.2em;
     }
     .preview {
       font-size: 13px;
@@ -191,6 +208,7 @@
     }
     .table-wrap {
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     table {
       width: 100%;
@@ -198,7 +216,7 @@
       font-size: 13px;
     }
     th, td {
-      padding: 8px 6px;
+      padding: 8px 5px;
       text-align: right;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
@@ -285,16 +303,16 @@
       </div>
       <form id="fuelForm">
         <div class="form-row">
-          <div>
+          <div class="field">
             <label id="distLabel">今回の走行距離 (km)</label>
             <input type="number" step="0.1" id="distInput" inputmode="decimal" placeholder="例: 210" required />
           </div>
-          <div>
+          <div class="field">
             <label>給油量 (L)</label>
             <input type="number" step="0.01" id="fuelInput" inputmode="decimal" placeholder="例: 4.10" required />
           </div>
         </div>
-        <div style="margin-bottom: 10px;">
+        <div class="field" style="margin-bottom: 10px;">
           <label>日付</label>
           <input type="date" id="dateInput" required />
         </div>
@@ -310,6 +328,7 @@
           <thead>
             <tr>
               <th>日付</th>
+              <th>経過日</th>
               <th>走行(km)</th>
               <th>給油(L)</th>
               <th>燃費(km/L)</th>
@@ -371,13 +390,22 @@
     const previewBox = document.getElementById('previewBox');
     dateInput.valueAsDate = new Date();
 
+    function calcDays(prevDateStr, currDateStr) {
+      if (!prevDateStr || !currDateStr) return null;
+      const d1 = new Date(prevDateStr + 'T00:00:00');
+      const d2 = new Date(currDateStr + 'T00:00:00');
+      const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+      return isNaN(diff) ? null : diff;
+    }
+
     function getComputed() {
       const sorted = [...records].sort((a, b) => a.odo - b.odo);
       return sorted.map((r, i) => {
-        if (i === 0) return { ...r, dist: null, mpg: null };
+        if (i === 0) return { ...r, days: null, dist: null, mpg: null };
+        const days = calcDays(sorted[i - 1].date, r.date);
         const dist = +(r.odo - sorted[i - 1].odo).toFixed(1);
         const mpg = dist > 0 && r.fuel > 0 ? +(dist / r.fuel).toFixed(2) : null;
-        return { ...r, dist, mpg };
+        return { ...r, days, dist, mpg };
       });
     }
 
@@ -406,6 +434,7 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${r.date.slice(5).replace('-', '/')}</td>
+          <td>${r.days !== null ? r.days + '日' : '-'}</td>
           <td>${r.dist !== null ? r.dist : '-'}</td>
           <td>${r.fuel.toFixed(2)}</td>
           <td><strong>${r.mpg !== null ? r.mpg.toFixed(2) : '-'}</strong></td>
@@ -431,7 +460,8 @@
       const val = parseFloat(distInput.value);
       const fuel = parseFloat(fuelInput.value);
       const sorted = [...records].sort((a, b) => a.odo - b.odo);
-      const lastOdo = sorted.length ? sorted[sorted.length - 1].odo : 0;
+      const last = sorted.length ? sorted[sorted.length - 1] : null;
+      const lastOdo = last ? last.odo : 0;
       if (isNaN(val) || isNaN(fuel) || fuel <= 0) {
         previewBox.style.display = 'none';
         return;
@@ -443,7 +473,9 @@
       }
       const mpg = (dist / fuel).toFixed(2);
       const nextOdo = mode === 'dist' ? (lastOdo + val) : val;
-      previewBox.textContent = `予測燃費: ${mpg} km/L（オドメーター: ${nextOdo.toLocaleString()} km）`;
+      const days = last ? calcDays(last.date, dateInput.value) : null;
+      const daysText = days !== null ? ` / 経過: ${days}日` : '';
+      previewBox.textContent = `予測燃費: ${mpg} km/L（オド: ${nextOdo.toLocaleString()} km${daysText}）`;
       previewBox.style.display = 'block';
     }
 
@@ -465,6 +497,7 @@
 
     distInput.addEventListener('input', updatePreview);
     fuelInput.addEventListener('input', updatePreview);
+    dateInput.addEventListener('change', updatePreview);
 
     document.getElementById('fuelForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -498,9 +531,10 @@
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const computed = getComputed();
-      const header = ['日付', '区間走行距離(km)', '給油量(L)', '燃費(km/L)', 'オドメーター(km)'];
+      const header = ['日付', '経過日数(日)', '区間走行距離(km)', '給油量(L)', '燃費(km/L)', 'オドメーター(km)'];
       const rows = computed.map((r) => [
         r.date,
+        r.days !== null ? r.days : '',
         r.dist !== null ? r.dist : '',
         r.fuel.toFixed(2),
         r.mpg !== null ? r.mpg.toFixed(2) : '',
